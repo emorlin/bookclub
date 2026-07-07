@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(node \"C:/Users/emorl/AppData/Local/Temp/claude/c--Users-emorl-Projekt-bookclub/df361206-55c4-493f-933f-dd253852ca4d/scratchpad/smoke-test.mjs\")"
+    ]
+  }
+}

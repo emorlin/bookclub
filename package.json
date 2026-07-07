@@ -16,6 +16,7 @@
         "@clerk/clerk-react": "^5.61.8",
         "@headlessui/react": "^2.2.7",
         "@tailwindcss/vite": "^4.1.12",
+        "@vercel/functions": "^3.7.5",
         "chart.js": "^4.5.0",
         "contentful": "^11.7.15",
         "contentful-management": "^11.54.4",

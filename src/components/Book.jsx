@@ -9,6 +9,7 @@ import { HashLink } from "react-router-hash-link";
 import { translateLanguage } from "../utils/languageLookup";
 import { useSelectedBook } from "../hooks/useSelectedBook";
 import { ExternalLink, ArrowLeft, Pencil } from "lucide-react";
+import BookCover from "./BookCover";
 
 const Book = () => {
     const selectedBook = useSelectedBook();
@@ -160,19 +161,17 @@ const Book = () => {
 
                     {/* Höger kolumn: omslag */}
                     <div className="lg:pt-2">
-                        {coverImage ? (
-                            <img
-                                src={coverImage}
-                                decoding="async"
-                                loading="lazy"
-                                alt={bookTitle || originalTitle || "Omslag"}
-                                className="w-full max-w-[220px] rounded-xl shadow-xl shadow-ink-900/20 dark:shadow-night-950/60"
-                            />
-                        ) : (
-                            <div className="w-full max-w-[220px] aspect-[2/3] rounded-xl bg-paper-200 dark:bg-night-800 border border-paper-300 dark:border-night-700 flex items-center justify-center text-ink-700 dark:text-cream-300 text-sm">
-                                Omslag saknas
-                            </div>
-                        )}
+                        <BookCover
+                            coverImage={coverImage}
+                            isbn={isbn}
+                            alt={bookTitle || originalTitle || "Omslag"}
+                            imgClassName="w-full max-w-[220px] rounded-xl shadow-xl shadow-ink-900/20 dark:shadow-night-950/60"
+                            fallback={
+                                <div className="w-full max-w-[220px] aspect-[2/3] rounded-xl bg-paper-200 dark:bg-night-800 border border-paper-300 dark:border-night-700 flex items-center justify-center text-ink-700 dark:text-cream-300 text-sm">
+                                    Omslag saknas
+                                </div>
+                            }
+                        />
                     </div>
                 </article>
             </div>
