@@ -28,6 +28,7 @@ const Book = () => {
         mathiasGrade,
         goodreadGrade,
         readDate,
+        dnf,
         bookLink,
         authorLink,
         publisherName,
@@ -67,6 +68,13 @@ const Book = () => {
                                     </a>
                                 ) : (
                                     bookTitle
+                                )}
+                                {dnf && (
+                                    <span
+                                        title="Did not finish"
+                                        className="ml-3 align-middle text-lg sm:text-xl font-bold uppercase text-red-600 dark:text-red-500">
+                                        DNF
+                                    </span>
                                 )}
                             </h2>
                         )}
@@ -109,6 +117,7 @@ const Book = () => {
 
                         {selectedBook && (
                             <BookRatings
+                                dnf={dnf}
                                 eriksGrade={eriksGrade}
                                 tomasGrade={tomasGrade}
                                 mathiasGrade={mathiasGrade}

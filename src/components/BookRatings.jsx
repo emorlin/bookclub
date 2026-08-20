@@ -1,4 +1,4 @@
-export default function BookRatings({ eriksGrade, tomasGrade, mathiasGrade, goodreadGrade }) {
+export default function BookRatings({ dnf, eriksGrade, tomasGrade, mathiasGrade, goodreadGrade }) {
     const ratings = [
         { name: "Erik", grade: eriksGrade },
         { name: "Tomas", grade: tomasGrade },
@@ -13,7 +13,7 @@ export default function BookRatings({ eriksGrade, tomasGrade, mathiasGrade, good
                         key={name}
                         className="flex-1 rounded-xl bg-paper-100 dark:bg-night-800 border border-paper-300 dark:border-night-700 px-3 py-3 text-center">
                         <div className="text-3xl font-bold text-ink-900 dark:text-cream-100">
-                            {grade ?? "—"}
+                            {dnf ? "–" : grade ?? "—"}
                         </div>
                         <div className="text-xs font-medium text-ink-700 dark:text-cream-300 mt-1">
                             {name}

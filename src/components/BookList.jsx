@@ -207,10 +207,9 @@ function BookList() {
                                     <tr
                                         onClick={() => navigate(`/book/${book.fields.isbn}`, { state: { book } })}
                                         key={book.sys.id}
-                                        title={book.fields.dnf ? "Lästes inte ut" : undefined}
                                         className={`cursor-pointer transition-colors ${
                                             book.fields.dnf
-                                                ? "opacity-50 grayscale hover:opacity-70"
+                                                ? "opacity-50 hover:opacity-70"
                                                 : "hover:bg-paper-100 dark:hover:bg-night-800"
                                         }`}>
                                         <td className="pl-3 pr-2 py-2.5 w-14">
@@ -230,6 +229,13 @@ function BookList() {
                                                 state={{ book }}
                                                 className="block font-medium text-ink-900 dark:text-cream-100 hover:text-amber-500 dark:hover:text-amber-400 transition-colors">
                                                 {book.fields.bookTitle}
+                                                {book.fields.dnf && (
+                                                    <span
+                                                        title="Did not finish"
+                                                        className="ml-2 align-middle text-xs font-bold uppercase text-red-600 dark:text-red-500">
+                                                        DNF
+                                                    </span>
+                                                )}
                                             </NavLink>
                                             <span className="text-sm text-ink-700 dark:text-cream-300">
                                                 {book.fields.author}
