@@ -14,19 +14,25 @@ import { getPerUserAverages, getPerUserAveragesRecieved, getPagesPerUser, getRat
 export function useBookStats() {
     const { books } = useBooks();
 
+    // Böcker som inte lästs klart (DNF) ska aldrig räknas med i statistiken.
+    const nonDnfBooks = useMemo(() => (books ?? []).filter((b) => !b.fields?.dnf), [books]);
+
     // Alla beräkningar kapslade i useMemo för optimering
-    const topRatedBooks = useMemo(() => getAllHighestRatedBooks(books), [books]);
-    const lowestRatedBooks = useMemo(() => getAllLowestRatedBooks(books), [books]);
-    const longestBook = useMemo(() => getLongestBook(books), [books]);
-    const shortestBook = useMemo(() => getShortestBook(books), [books]);
+    const topRatedBooks = useMemo(() => getAllHighestRatedBooks(nonDnfBooks), [nonDnfBooks]);
+    const lowestRatedBooks = useMemo(() => getAllLowestRatedBooks(nonDnfBooks), [nonDnfBooks]);
+    const longestBook = useMemo(() => getLongestBook(nonDnfBooks), [nonDnfBooks]);
+    const shortestBook = useMemo(() => getShortestBook(nonDnfBooks), [nonDnfBooks]);
 
-    const averageRatingPerReader = useMemo(() => getPerUserAverages(books), [books]);
-    const perUserAveragesRecieved = useMemo(() => getPerUserAveragesRecieved(books ?? []), [books]);
-    const perUserAveragesRecievedExcludeSelf = useMemo(() => getPerUserAveragesRecieved(books ?? [], true), [books]);
+    const averageRatingPerReader = useMemo(() => getPerUserAverages(nonDnfBooks), [nonDnfBooks]);
+    const perUserAveragesRecieved = useMemo(() => getPerUserAveragesRecieved(nonDnfBooks), [nonDnfBooks]);
+    const perUserAveragesRecievedExcludeSelf = useMemo(
+        () => getPerUserAveragesRecieved(nonDnfBooks, true),
+        [nonDnfBooks]
+    );
 
-    const countries = useMemo(() => getAuthorsCountriesCount(books ?? []), [books]);
-    const pagesPerUser = useMemo(() => getPagesPerUser(books ?? []), [books]);
-    const ratingMatrix = useMemo(() => getRatingMatrix(books ?? []), [books]);
+    const countries = useMemo(() => getAuthorsCountriesCount(nonDnfBooks), [nonDnfBooks]);
+    const pagesPerUser = useMemo(() => getPagesPerUser(nonDnfBooks), [nonDnfBooks]);
+    const ratingMatrix = useMemo(() => getRatingMatrix(nonDnfBooks), [nonDnfBooks]);
 
     // Helper-funktion för sortering
     const averageRatingPerReaderSorted = (key) =>
@@ -37,7 +43,7 @@ export function useBookStats() {
         });
 
     return {
-        books,
+        books: nonDnfBooks,
         topRatedBooks,
         lowestRatedBooks,
         longestBook,

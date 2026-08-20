@@ -10,6 +10,7 @@ export function getTopRatedBooks(books, limit = 5) {
 
 export function getAverageRating(book) {
     if (!book) return null;
+    if (book.fields?.dnf) return "0.00";
     const { eriksGrade, tomasGrade, mathiasGrade } = book.fields;
     const grades = [eriksGrade, tomasGrade, mathiasGrade].filter((g) => typeof g === "number");
     if (grades.length === 0) return null;

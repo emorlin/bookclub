@@ -207,7 +207,12 @@ function BookList() {
                                     <tr
                                         onClick={() => navigate(`/book/${book.fields.isbn}`, { state: { book } })}
                                         key={book.sys.id}
-                                        className="hover:bg-paper-100 dark:hover:bg-night-800 cursor-pointer transition-colors">
+                                        title={book.fields.dnf ? "Lästes inte ut" : undefined}
+                                        className={`cursor-pointer transition-colors ${
+                                            book.fields.dnf
+                                                ? "opacity-50 grayscale hover:opacity-70"
+                                                : "hover:bg-paper-100 dark:hover:bg-night-800"
+                                        }`}>
                                         <td className="pl-3 pr-2 py-2.5 w-14">
                                             <BookCover
                                                 coverImage={book.fields.coverImage || goodreadsCovers[book.fields.isbn]}
@@ -231,7 +236,9 @@ function BookList() {
                                             </span>
                                         </td>
                                         <td className="px-3 py-2.5 text-sm text-ink-700 dark:text-cream-300 whitespace-nowrap">
-                                            {book.fields.readDate ? String(book.fields.readDate).slice(0, 7) : ""}
+                                            <span className={book.fields.dnf ? "line-through" : undefined}>
+                                                {book.fields.readDate ? String(book.fields.readDate).slice(0, 7) : ""}
+                                            </span>
                                         </td>
                                         <td className="px-3 py-2.5 text-sm text-ink-700 dark:text-cream-300 whitespace-nowrap">
                                             {book.fields.pickedBy}

@@ -17,6 +17,7 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
         isbn: "",
         pickedBy: "",
         readDate: "",
+        dnf: false,
         bookTitle: "",
         bookLink: "",
         author: "",
@@ -52,6 +53,7 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
                     isbn: String(selectedBook.fields.isbn ?? ""),
                     pickedBy: selectedBook.fields.pickedBy ?? "",
                     readDate: selectedBook.fields.readDate ?? "",
+                    dnf: selectedBook.fields.dnf ?? false,
                     bookTitle: selectedBook.fields.bookTitle ?? "",
                     bookLink: selectedBook.fields.bookLink ?? "",
                     author: selectedBook.fields.author ?? "",
@@ -73,6 +75,7 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
                     isbn: "",
                     pickedBy: "",
                     readDate: todayYYYYMMDD(),
+                    dnf: false,
                     bookTitle: "",
                     bookLink: "",
                     author: "",
@@ -158,11 +161,18 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
         }));
     };
 
+    const handleDnfChange = (e) => {
+        setFields((prev) => ({ ...prev, dnf: e.target.checked }));
+    };
+
     async function handleSubmit(e) {
         e.preventDefault();
         const form = e.currentTarget;
         const formData = new FormData(e.target);
         const payload = Object.fromEntries(formData.entries());
+        // Kryssrutan finns bara med i FormData när den är ikryssad, så
+        // skicka alltid det faktiska värdet från state istället.
+        payload.dnf = fields.dnf;
         setLoading(true);
         const path = isUpdate ? `/api/contentful/updateBook` : `/api/contentful/createBook`;
 
@@ -395,6 +405,21 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
                                             onChange={handleChange}
                                             className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-1.5 pr-3 pl-3 text-base dark:text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
                                         />
+                                    </div>
+                                    <div className="mt-4 flex items-center gap-2">
+                                        <input
+                                            id="dnf"
+                                            name="dnf"
+                                            type="checkbox"
+                                            checked={fields.dnf}
+                                            onChange={handleDnfChange}
+                                            className="h-4 w-4 rounded border-gray-300"
+                                        />
+                                        <label
+                                            htmlFor="dnf"
+                                            className="text-sm/6 font-medium dark:text-gray-900">
+                                            Läste inte ut (DNF)
+                                        </label>
                                     </div>
                                     <label
                                         htmlFor="pickedBy"

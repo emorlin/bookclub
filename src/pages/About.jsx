@@ -6,12 +6,14 @@ function About() {
     const { books } = useBooks();
 
     const stats = useMemo(() => {
-        if (!books.length) return null;
+        // Böcker som inte lästs klart (DNF) ska aldrig räknas med i statistiken.
+        const nonDnfBooks = books.filter((b) => !b.fields?.dnf);
+        if (!nonDnfBooks.length) return null;
 
-        const totalBooks = books.length;
-        const totalPages = books.reduce((t, b) => t + (b.fields.pages || 0), 0);
+        const totalBooks = nonDnfBooks.length;
+        const totalPages = nonDnfBooks.reduce((t, b) => t + (b.fields.pages || 0), 0);
 
-        const booksWithRating = books.filter((b) => getAverageRating(b) !== null);
+        const booksWithRating = nonDnfBooks.filter((b) => getAverageRating(b) !== null);
         const overallAvg =
             booksWithRating.length > 0
                 ? (
@@ -26,7 +28,7 @@ function About() {
         const topBook = sorted[0];
         const bottomBook = sorted[sorted.length - 1];
 
-        const booksWithPages = books.filter((b) => b.fields.pages);
+        const booksWithPages = nonDnfBooks.filter((b) => b.fields.pages);
         const avgPages =
             booksWithPages.length > 0
                 ? Math.round(booksWithPages.reduce((t, b) => t + b.fields.pages, 0) / booksWithPages.length)
@@ -34,8 +36,8 @@ function About() {
         const minPages = booksWithPages.length > 0 ? Math.min(...booksWithPages.map((b) => b.fields.pages)) : null;
         const maxPages = booksWithPages.length > 0 ? Math.max(...booksWithPages.map((b) => b.fields.pages)) : null;
 
-        const maleCount = books.filter((b) => b.fields.authorsSex === "Male").length;
-        const femaleCount = books.filter((b) => b.fields.authorsSex === "Female").length;
+        const maleCount = nonDnfBooks.filter((b) => b.fields.authorsSex === "Male").length;
+        const femaleCount = nonDnfBooks.filter((b) => b.fields.authorsSex === "Female").length;
         const genderTotal = maleCount + femaleCount;
         const malePct = genderTotal > 0 ? Math.round((maleCount / genderTotal) * 100) : null;
         const femalePct = genderTotal > 0 ? 100 - malePct : null;
@@ -150,6 +152,7 @@ function About() {
                         <li>Filtrera och sortera biblioteket</li>
                         <li>Se statistik över läsning, betyg och sidantal</li>
                         <li>Hämta automatiskt bokinformation via ISBN</li>
+                        <li>Markera böcker som inte lästes ut (DNF) – de syns i listan men räknas inte med i statistiken</li>
                     </ul>
                     <p className="mt-6 text-xl">
                         <a className="underline hover:text-amber-500 dark:hover:text-amber-400 transition-colors" href="https://github.com/emorlin/bookclub">

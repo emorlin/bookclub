@@ -3,12 +3,14 @@ import CountUp from "react-countup";
 
 const StartpageHero = () => {
     const { books } = useBooks();
+    // Böcker som inte lästs klart (DNF) ska aldrig räknas med i statistiken.
+    const nonDnfBooks = books.filter((book) => !book.fields?.dnf);
 
     const booksStats = {
-        readBooks: books.length,
-        readPages: books.reduce((total, book) => total + (book.fields.pages || 0), 0),
-        readAuthors: new Set(books.map((book) => book.fields.author)).size,
-        booksPerYear: Math.round(books.length / (new Date().getFullYear() - 2016 || 1)),
+        readBooks: nonDnfBooks.length,
+        readPages: nonDnfBooks.reduce((total, book) => total + (book.fields.pages || 0), 0),
+        readAuthors: new Set(nonDnfBooks.map((book) => book.fields.author)).size,
+        booksPerYear: Math.round(nonDnfBooks.length / (new Date().getFullYear() - 2016 || 1)),
     };
 
     const stats = [

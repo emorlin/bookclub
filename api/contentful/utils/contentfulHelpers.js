@@ -60,6 +60,7 @@ export function buildFields(body) {
         mathiasGrade: body.mathiasGrade != null ? { [locale]: Number(body.mathiasGrade) } : undefined,
         goodreadGrade: goodreadGrade != null ? { [locale]: goodreadGrade } : undefined,
         readDate: body.readDate ? { [locale]: body.readDate } : undefined,
+        dnf: body.dnf != null ? { [locale]: Boolean(body.dnf) } : undefined,
         bookLink: body.bookLink ? { [locale]: body.bookLink } : undefined,
         authorLink: body.authorLink ? { [locale]: body.authorLink } : undefined,
         authorsSex: body.authorsSex ? { [locale]: body.authorsSex } : undefined,

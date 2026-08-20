@@ -11,6 +11,7 @@ The app lets users browse our reading history, see who picked each book, track r
 - Filter and sort the library.  
 - View statistics such as most active reader, top-rated books, and total pages read.  
 - Password-protected form to add and update book information.  
+- Mark a book as DNF (Did Not Finish): the read date is kept (shown struck-through), the rating is forced to zero, the row is greyed out in the table, and the book is excluded from all statistics.
 - Dynamic book cover fetching via ISBN.
 - Integration with [Hardcover](https://hardcover.app/) to automatically fetch detailed book information and metadata via GraphQL.
 - Automatic Goodreads fallback for missing covers: if a book has no cover image, the book detail page and the book list look one up from a private Goodreads shelf RSS feed before falling back to a placeholder. Shown with a loading spinner and a fade-in once resolved.
@@ -55,3 +56,11 @@ vercel env add GOODREADS_RSS_URL production
 ```
 
 Files under `api/` that need to work locally without relying on that cloud sync explicitly reload `.env.local` themselves (see the `if (!process.env.VERCEL) { loadEnv(...) }` guard in `api/goodreads/cover.js` and `api/contentful/utils/contentfulHelpers.js`).
+
+### One-off Contentful migrations
+
+Schema changes to the Contentful content type are applied via small scripts in `scripts/`, run locally with `node`/`npm run <script>` (they reuse the same `CONTENTFUL_MANAGEMENT_TOKEN` / `CONTENTFUL_*` env vars as `api/contentful/*`). Each script is idempotent and safe to re-run.
+
+| Script | Command | Purpose |
+|---|---|---|
+| `scripts/add-dnf-field.js` | `npm run migrate:add-dnf-field` | Adds the `dnf` (Did Not Finish) boolean field to the book content type. Run once before the DNF feature can be used. |

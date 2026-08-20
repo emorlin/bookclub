@@ -9,7 +9,8 @@
         "build": "vite build",
         "lint": "eslint .",
         "preview": "vite preview",
-        "dev:local": "vercel dev --local-config vercel.dev.json"
+        "dev:local": "vercel dev --local-config vercel.dev.json",
+        "migrate:add-dnf-field": "node scripts/add-dnf-field.js"
     },
     "dependencies": {
         "@clerk/backend": "^3.8.4",
