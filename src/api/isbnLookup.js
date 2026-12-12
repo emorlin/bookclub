@@ -1,55 +1,20 @@
-import { hcClient } from "./hcClient.js";
+import { fetchEditionsByIsbn } from "./hcClient.js";
 
 /**
- * Ta emot ett ISBN (10/13, med/utan bindestreck) och returnera bok som JSON (normaliserad).
- * Returnerar `null` om ingen träff. Loggar fel och returnerar `null` vid exception,
-
+ * Ta emot ett ISBN (10/13, med/utan bindestreck) och en Clerk-token, och
+ * returnera boken som JSON (normaliserad).
+ * Returnerar `null` om ingen träff. Loggar fel och returnerar `null` vid exception.
  */
-export const getBookByIsbn = async (rawIsbn) => {
+export const getBookByIsbn = async (rawIsbn, token) => {
     try {
         const isbn = normalizeIsbn(rawIsbn);
         if (!isbn) return null;
 
-        const query = `
-      query EditionByIsbn($isbn: String!) {
-        editions(
-          where: {
-            _or: [
-              { isbn_13: { _eq: $isbn } }
-              { isbn_10: { _eq: $isbn } }
-            ]
-          }
-        ) {
-          id
-          title
-          isbn_13
-          isbn_10
-          pages
-          release_date
-          physical_format
-          language { language }
-          reading_format { format }
-          publisher { name }
-          image { url }
-          book {
-            id
-            title
-            rating
-            contributions { author { name } }
-            cached_tags
-          }
-        }
-      }
-    `;
-
-        const data = await hcClient.query(query, { isbn });
-
-        const editions = data?.editions ?? [];
+        const editions = await fetchEditionsByIsbn(isbn, token);
         if (editions.length === 0) return null;
 
         // välj första eller förbättra matchning vid behov
-        const e = editions[0];
-        return normalizeEdition(e);
+        return normalizeEdition(editions[0]);
     } catch (error) {
         console.error(error);
         return null;
@@ -83,7 +48,6 @@ function normalizeEdition(e) {
         .filter(Boolean)
         .join(", ");
 
-    console.log("genres", genres);
     return {
         editionId: e.id ?? null,
         bookId: e.book?.id ?? null,
@@ -97,7 +61,7 @@ function normalizeEdition(e) {
         publisher: e.publisher?.name ?? null,
         language: e.language?.language ?? null,
         rating: typeof e.book?.rating === "number" ? e.book.rating : null,
-        coverImage: e.image?.url ?? null,
+        coverImage: e.image?.url ?? e.book?.image?.url ?? null,
         genres,
         raw: e,
     };

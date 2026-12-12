@@ -15,7 +15,6 @@ import { readers } from "../readers";
  * }
  */
 
-console.log(readers);
 
 export function getPerUserAverages(books = []) {
     if (!Array.isArray(books) || books.length === 0) {

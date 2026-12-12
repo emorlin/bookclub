@@ -1,26 +1,31 @@
 // src/hooks/useSelectedBook.js
-import { useBooks } from "./useBooks";
-import { useLocation, useParams, useNavigate } from "react-router-dom";
 import { useMemo } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { useBooks } from "./useBooks";
+import loadingStatus from "../utils/loadingStatus";
 
+/**
+ * Returnerar { book, status } för boken i URL:en (/book/:isbn).
+ * Den aktuella listan från BooksContext har företräde, så att uppdaterad
+ * data syns direkt. `location.state.book` (skickas med från listan) används
+ * bara som snabb förhandsvisning medan listan laddas.
+ */
 export function useSelectedBook() {
-    const { books } = useBooks();
+    const { books, status } = useBooks();
     const location = useLocation();
     const { isbn: isbnParam } = useParams();
-    const navigate = useNavigate();
 
-    const selectedBook = useMemo(() => {
-        let book = location.state?.book;
-        if (!book && books.length > 0) {
-            book = books.find((b) => b.fields.isbn === Number(isbnParam));
+    return useMemo(() => {
+        const fromList = books.find((b) => String(b.fields.isbn) === String(isbnParam));
+        if (fromList) return { book: fromList, status: "found" };
+
+        const fromState = location.state?.book;
+        if (status !== loadingStatus.loaded && fromState && String(fromState.fields?.isbn) === String(isbnParam)) {
+            return { book: fromState, status: "found" };
         }
 
-        if (!book) {
-            navigate("/", { replace: true });
-        }
-
-        return book;
-    }, [books, location.state, isbnParam, navigate]);
-
-    return selectedBook;
+        if (status === loadingStatus.isLoading) return { book: null, status: "loading" };
+        if (status === loadingStatus.error) return { book: null, status: "error" };
+        return { book: null, status: "notFound" };
+    }, [books, status, location.state, isbnParam]);
 }

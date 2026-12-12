@@ -8,8 +8,9 @@
 export function getAuhorSexCount(books) {
     const male = books.filter((b) => b.fields.authorsSex === "Male").length;
     const female = books.filter((b) => b.fields.authorsSex === "Female").length;
-    const malePercentage = (male / (male + female)) * 100;
-    const femalePercentage = (female / (male + female)) * 100;
+    const total = male + female;
+    const malePercentage = total > 0 ? (male / total) * 100 : 0;
+    const femalePercentage = total > 0 ? (female / total) * 100 : 0;
     return { male, female, malePercentage, femalePercentage };
 }
 
@@ -17,6 +18,7 @@ export function getAuthorsCountriesCount(books) {
     const countries = {};
     for (const book of books) {
         const country = book.fields.country;
+        if (!country) continue;
         if (countries[country]) {
             countries[country] += 1;
         } else {

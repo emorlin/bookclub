@@ -1,5 +1,5 @@
 # Book Club App
-[![Vercel Status](https://img.shields.io/github/deployments/emorlin/bookclub/production?label=vercel&logo=vercel)](https://bookclub-five-red.vercel.app)
+[![Vercel Status](https://img.shields.io/github/deployments/emorlin/bookclub/production?label=vercel&logo=vercel)](https://bokklubben-bokklubben.vercel.app)
 
 
 
@@ -10,25 +10,24 @@ The app lets users browse our reading history, see who picked each book, track r
 - Browse all books read by the club with details like author, pages, and ratings.  
 - Filter and sort the library.  
 - View statistics such as most active reader, top-rated books, and total pages read.  
-- Password-protected form to add and update book information.  
+- Form to add and update book information, restricted to signed-in (Clerk) users listed in `ALLOWED_USER_IDS`.  
 - Mark a book as DNF (Did Not Finish): the read date is kept (shown struck-through), the rating is forced to zero, the row is greyed out in the table, and the book is excluded from all statistics.
-- Dynamic book cover fetching via ISBN.
+- Book data and cover lookup via ISBN. If Hardcover has no cover for the edition, "Sök omslag" in the form suggests covers by title/author (often the original edition of a translation); any image URL can also be pasted in. The selected cover is stored in Contentful (`coverImage`).
 - Integration with [Hardcover](https://hardcover.app/) to automatically fetch detailed book information and metadata via GraphQL.
-- Automatic Goodreads fallback for missing covers: if a book has no cover image, the book detail page and the book list look one up from a private Goodreads shelf RSS feed before falling back to a placeholder. Shown with a loading spinner and a fade-in once resolved.
 
 
 ## Tech Stack
 - **Frontend:** React, Tailwind CSS, React Router  
-- **Backend / API:** Contentful (headless CMS) + custom API routes for Hardcover and Goodreads integration
+- **Backend / API:** Contentful (headless CMS) + custom API routes for Hardcover integration and Contentful writes
 - **Build Tools:** Vite  
 - **Hosting:** Vercel (Serverless Functions + Runtime Cache via `@vercel/functions`)
 
 ## Live Demo
-[https://bookclub-five-red.vercel.app](https://bookclub-five-red.vercel.app)
+[https://bokklubben-bokklubben.vercel.app](https://bokklubben-bokklubben.vercel.app)
 
 ## Local Development
 
-API routes under `/api` (Hardcover proxy, Contentful writes, Goodreads cover lookup) only run under the Vercel dev server, not plain Vite:
+API routes under `/api` (Hardcover proxy, Contentful writes) only run under the Vercel dev server, not plain Vite:
 
 ```
 npm run dev:local
@@ -42,20 +41,20 @@ Required variables (see `.env.local`, gitignored):
 
 | Variable | Used by | Notes |
 |---|---|---|
-| `HARDCOVER_TOKEN` | `api/hardcover/hardcover.js` | Hardcover GraphQL API token |
+| `HARDCOVER_TOKEN` | `api/hardcover/hardcover.js` | Hardcover GraphQL API token (server only, never prefix with `VITE_`) |
 | `VITE_CONTENTFUL_*` | frontend Contentful client | space/access/delivery tokens |
 | `CONTENTFUL_MANAGEMENT_TOKEN`, `CONTENTFUL_*` | `api/contentful/*` | Contentful Management API |
 | `CLERK_SECRET_KEY`, `VITE_CLERK_PUBLISHABLE_KEY` | auth | Clerk |
-| `GOODREADS_RSS_URL` | `api/goodreads/cover.js` | Private "list_rss" shelf feed URL (includes an access key in the query string) used to fall back to a Goodreads cover when Hardcover/Contentful don't have one |
+| `ALLOWED_USER_IDS` | `api/_lib/auth.js` | Comma-separated Clerk user ids (`user_...`) allowed to add/update books and use the Hardcover lookup. If unset, every signed-in Clerk user is allowed (a warning is logged). |
 
 **Important:** `vercel dev` pulls its environment variables from the linked Vercel project (Development environment), not just from local `.env`/`.env.local` files. Any new variable added only to `.env.local` must also be registered in the project, e.g.:
 
 ```
-vercel env add GOODREADS_RSS_URL development
-vercel env add GOODREADS_RSS_URL production
+vercel env add ALLOWED_USER_IDS development
+vercel env add ALLOWED_USER_IDS production
 ```
 
-Files under `api/` that need to work locally without relying on that cloud sync explicitly reload `.env.local` themselves (see the `if (!process.env.VERCEL) { loadEnv(...) }` guard in `api/goodreads/cover.js` and `api/contentful/utils/contentfulHelpers.js`).
+Files under `api/` that need to work locally without relying on that cloud sync explicitly reload `.env.local` themselves (see the `if (!process.env.VERCEL) { loadEnv(...) }` guard in `api/_lib/contentfulHelpers.js`).
 
 ### One-off Contentful migrations
 
@@ -64,3 +63,6 @@ Schema changes to the Contentful content type are applied via small scripts in `
 | Script | Command | Purpose |
 |---|---|---|
 | `scripts/add-dnf-field.js` | `npm run migrate:add-dnf-field` | Adds the `dnf` (Did Not Finish) boolean field to the book content type. Run once before the DNF feature can be used. |
+| `scripts/fill-covers.js` | `npm run covers:suggest`, then `npm run covers:apply -- <cover-choices.json> [--yes]` | Finds cover suggestions in Hardcover for every book without `coverImage` and writes a review page (`cover-review/review.html`, gitignored). Pick covers there and download `cover-choices.json`; `covers:apply` shows what would be saved and, with `--yes`, saves and publishes the choices. Books that already have a cover are skipped. |
+
+Shared server code lives in `api/_lib/` (folders starting with `_` are not deployed as Vercel Functions).

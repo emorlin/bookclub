@@ -37,11 +37,11 @@ const StartpageHero = () => {
 
                 <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-8 lg:grid-cols-4">
                     {stats.map((stat) => (
-                        <div key={stat.name} className="flex flex-col gap-1">
+                        <div key={stat.name} className="flex flex-col-reverse gap-1">
+                            <dt className="text-sm text-ink-700 dark:text-cream-300 mt-1">{stat.name}</dt>
                             <dd className="text-5xl lg:text-6xl font-bold text-ink-900 dark:text-cream-100 tabular-nums">
                                 <CountUp end={stat.value} separator=" " />
                             </dd>
-                            <dt className="text-sm text-ink-700 dark:text-cream-300 mt-1">{stat.name}</dt>
                         </div>
                     ))}
                 </dl>

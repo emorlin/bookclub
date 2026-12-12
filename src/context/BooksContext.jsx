@@ -1,61 +1,47 @@
-// Import necessary dependencies from React
-import { createContext, useEffect, useState } from "react";
-
-// Import the getAllBooks function from the books API
+import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { getAllBooks } from "../api/contentful/booksRead";
-
-// Import the loading status constants
 import loadingStatus from "../utils/loadingStatus";
 
-// Create a new React context for managing books data
-export const BooksContext = createContext();
+// eslint-disable-next-line react-refresh/only-export-components
+export const BooksContext = createContext(null);
 
 /**
- * BooksProvider component: wraps the BooksContext.Provider component
- * and fetches books data when mounted.
- *
- * @param {object} props - component props
- * @param {ReactNode} props.children - components to be wrapped by the provider
+ * Hämtar alla böcker från Contentful vid mount och exponerar
+ * { books, status, reloadBooks }. `reloadBooks` används efter att en bok
+ * skapats/uppdaterats så att listan visar ändringen utan omladdning.
  */
 export function BooksProvider({ children }) {
-    // Initialize state variables for books data and loading status
-    const [books, setBooks] = useState([]); // array of books data
+    const [books, setBooks] = useState([]);
+    const [status, setStatus] = useState(loadingStatus.isLoading);
+    const requestId = useRef(0);
 
-    const [status, setStatus] = useState("loadingStatus.isLoading"); // loading status
+    const loadBooks = useCallback(async ({ silent = false } = {}) => {
+        const id = ++requestId.current;
+        if (!silent) setStatus(loadingStatus.isLoading);
 
-    // Use the useEffect hook to fetch books data when the component mounts
+        try {
+            const data = await getAllBooks();
+            if (id !== requestId.current) return; // ett nyare anrop har startat
+            setBooks(data);
+            setStatus(loadingStatus.loaded);
+        } catch (e) {
+            if (id !== requestId.current) return;
+            console.error("Kunde inte läsa in böcker:", e);
+            // Vid tyst omladdning behåller vi den lista vi redan har.
+            if (!silent) setStatus(loadingStatus.error);
+        }
+    }, []);
+
     useEffect(() => {
-        let alive = true; // flag to check if the component is still mounted
-
-        // Fetch books data asynchronously
-        (async () => {
-            try {
-                // Set the loading status to "loading"
-                setStatus(loadingStatus.isLoading);
-
-                // Fetch books data from the API
-                const data = await getAllBooks();
-
-                // If the component is still mounted, update the books state
-                if (!alive) return;
-                setBooks(data || []); // update books state with fetched data
-
-                // Set the loading status to "loaded"
-                setStatus(loadingStatus.loaded);
-            } catch (e) {
-                // If an error occurs, set the loading status to "error"
-                if (!alive) return;
-                console.warning(e); // log the error
-                setStatus(loadingStatus.error);
-            }
-        })();
-
-        // Return a cleanup function to set the alive flag to false when the component unmounts
+        loadBooks();
         return () => {
-            alive = false;
+            // Avsiktligt: öka räknaren så att svar som kommer efter unmount ignoreras.
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+            requestId.current++;
         };
-    }, []); // empty dependency array means the effect runs only once on mount
+    }, [loadBooks]);
 
-    // Return the BooksContext.Provider component with the books data and loading status
-    return <BooksContext.Provider value={{ books, setBooks, status }}>{children}</BooksContext.Provider>;
+    const reloadBooks = useCallback(() => loadBooks({ silent: true }), [loadBooks]);
+
+    return <BooksContext.Provider value={{ books, status, reloadBooks }}>{children}</BooksContext.Provider>;
 }

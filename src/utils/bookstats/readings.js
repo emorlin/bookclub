@@ -80,7 +80,7 @@ export function getBooksPerMonth(books) {
         "April",
         "Maj",
         "Juni",
-        "Julyí",
+        "Juli",
         "Augusti",
         "September",
         "Oktober",

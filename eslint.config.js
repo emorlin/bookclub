@@ -30,4 +30,11 @@ export default [
       ],
     },
   },
+  {
+    // Serverless-funktioner, skript och konfig körs i Node, inte i webbläsaren.
+    files: ['api/**/*.js', 'scripts/**/*.js', '*.config.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ]

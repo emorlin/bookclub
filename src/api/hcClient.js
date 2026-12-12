@@ -1,41 +1,44 @@
 // src/api/hcClient.js
+// Klient mot vår egen Hardcover-proxy. Proxyn kör en fast ISBN-fråga och
+// kräver inloggning (Clerk-token).
 
-const endpoint = "/api/hardcover/hardcover"; // Din proxy-endpoint
+const endpoint = "/api/hardcover/hardcover";
 
-/**
- * Minimal GraphQL-klient, via proxy.
- */
-export const hcClient = {
-    query: async (query, variables = {}) => {
-        try {
-            const res = await fetch(endpoint, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ query, variables }),
-            });
+export async function fetchEditionsByIsbn(isbn, token) {
+    const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ isbn }),
+    });
 
-            // Om proxy returnerar felstatus
-            if (!res.ok) {
-                const text = await res.text().catch(() => "");
-                throw new Error(`Proxy request failed: ${res.status} ${text}`);
-            }
+    if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(`Hardcover lookup failed: ${res.status} ${data?.error ?? ""}`.trim());
+    }
 
-            const data = await res.json();
+    const data = await res.json();
+    return data?.editions ?? [];
+}
 
-            // Om GraphQL svarar med "errors" trots att status är 200
-            if (data.errors) {
-                console.error("GraphQL errors:", data.errors);
-                throw new Error(data.errors[0]?.message || "Unknown GraphQL error occurred.");
-            }
+// Omslagsförslag för en bok: [{ url, source, title, authors }], bästa först.
+export async function fetchCoverCandidates(token, { isbn, title, author }) {
+    const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ mode: "covers", isbn, title, author }),
+    });
 
-            return data.data; // returnera endast själva datan
-        } catch (error) {
-            console.error("hcClient query failed:", error);
+    if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(`Cover search failed: ${res.status} ${data?.error ?? ""}`.trim());
+    }
 
-            // Kasta ett tydligt fel vidare så frontend kan hantera det
-            throw new Error(`Hardcover query failed: ${error.message}`);
-        }
-    },
-};
+    const data = await res.json();
+    return data?.candidates ?? [];
+}

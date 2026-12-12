@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { getBookByIsbn } from "../api/isbnLookup";
+import { fetchCoverCandidates } from "../api/hcClient";
 import { toSelectOptions, readers } from "../utils/readers";
 import { useBooks } from "../hooks/useBooks";
 import { useAuth } from "@clerk/clerk-react";
@@ -8,10 +9,12 @@ import { useAuth } from "@clerk/clerk-react";
 export default function Modal({ open = false, setOpen = () => {}, data }) {
     const { getToken } = useAuth();
     const isFirstRender = useRef(true);
-    const { books } = useBooks();
+    const { books, reloadBooks } = useBooks();
     const options = toSelectOptions();
     const [loading, setLoading] = useState(false);
     const [bookData, setBookData] = useState("idle");
+    const [coverCandidates, setCoverCandidates] = useState([]);
+    const [coverSearch, setCoverSearch] = useState("idle"); // idle | loading | done | error
 
     const [fields, setFields] = useState({
         isbn: "",
@@ -108,16 +111,29 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
         }
     }, [bookData]);
 
-    //kan jag använda min fetchdata?
+    // Nollställ omslagsförslagen varje gång formuläret öppnas.
     useEffect(() => {
-        if (open && isUpdate && fields) {
-            if (!open) {
-                setFields((p) => ({ ...p, isbn: "" }));
-            }
+        if (open) {
+            setCoverCandidates([]);
+            setCoverSearch("idle");
         }
-    }, [open, data, fields, isUpdate]);
+    }, [open]);
 
-    //denna ska uppdaterasd nu
+    // Hämtar omslagsförslag från Hardcover (ISBN -> titel+författare -> författarens böcker).
+    async function searchCovers({ isbn, title, author }) {
+        setCoverSearch("loading");
+        setCoverCandidates([]);
+        try {
+            const token = await getToken();
+            const candidates = await fetchCoverCandidates(token, { isbn, title, author });
+            setCoverCandidates(candidates);
+            setCoverSearch("done");
+        } catch (err) {
+            console.error("fetchCoverCandidates ERROR:", err);
+            setCoverSearch("error");
+        }
+    }
+
     async function handleFetch() {
         const normalized = fields.isbn.replace(/[\s-]/g, "");
         setBookData("idle");
@@ -127,17 +143,31 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
 
         setLoading(true);
         try {
-            const fetchedBookData = await getBookByIsbn(normalized);
+            const token = await getToken();
+            const fetchedBookData = await getBookByIsbn(normalized, token);
             setBookData(fetchedBookData || false); // false betyder "inget hittat"
+            if (!fetchedBookData) return;
+
+            const authors = fetchedBookData.authors?.join(", ") || "";
+            // Skriv bara över fält där Hardcover faktiskt har ett värde.
             setFields((prev) => ({
-                ...prev, // behåll alla gamla värden
-                bookTitle: fetchedBookData?.title ?? "",
-                author: fetchedBookData?.authors ?? "",
-                pages: fetchedBookData?.pages ?? "",
-                releaseYear: fetchedBookData?.releaseYear ?? "",
-                coverImage: fetchedBookData?.coverImage ?? "",
-                genres: fetchedBookData?.genres ?? "",
+                ...prev,
+                bookTitle: fetchedBookData.title || prev.bookTitle,
+                author: authors || prev.author,
+                pages: fetchedBookData.pages ?? prev.pages,
+                releaseYear: fetchedBookData.releaseYear ?? prev.releaseYear,
+                coverImage: fetchedBookData.coverImage || prev.coverImage,
+                genres: fetchedBookData.genres || prev.genres,
             }));
+
+            // Saknas omslag (i Hardcover och formuläret): sök bredare direkt.
+            if (!fetchedBookData.coverImage && !fields.coverImage) {
+                searchCovers({
+                    isbn: normalized,
+                    title: fetchedBookData.title || fields.bookTitle,
+                    author: authors || fields.author,
+                });
+            }
         } catch (err) {
             console.error("getBookByIsbn ERROR:", err);
         } finally {
@@ -173,6 +203,8 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
         // Kryssrutan finns bara med i FormData när den är ikryssad, så
         // skicka alltid det faktiska värdet från state istället.
         payload.dnf = fields.dnf;
+        // Vid update identifieras boken med sitt Contentful-id, inte ISBN.
+        if (isUpdate) payload.id = selectedBook?.sys.id;
         setLoading(true);
         const path = isUpdate ? `/api/contentful/updateBook` : `/api/contentful/createBook`;
 
@@ -183,19 +215,25 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
                 body: JSON.stringify(payload),
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
 
             if (!res.ok) {
-                console.error("Create failed:", data);
-                alert("Misslyckades att lägga till boken: " + data.error);
+                console.error(isUpdate ? "Update failed:" : "Create failed:", data);
+                const reason =
+                    res.status === 401 || res.status === 403
+                        ? "du saknar behörighet att ändra böcker."
+                        : data.error ?? `serverfel (${res.status}).`;
+                alert(`${isUpdate ? "Misslyckades att uppdatera boken" : "Misslyckades att lägga till boken"}: ${reason}`);
                 setLoading(false);
                 return;
             }
 
-            alert("Bok skapad! ID: " + data.id);
+            alert(isUpdate ? "Boken är uppdaterad!" : "Boken är tillagd!");
             form.reset();
             setOpen(false);
             setLoading(false);
+            // Hämta om listan så att ändringen syns direkt.
+            reloadBooks();
         } catch (err) {
             setLoading(false);
             console.error("Fetch error:", err);
@@ -354,21 +392,110 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
                                             <label
                                                 htmlFor="coverImage"
                                                 className="block text-sm/6 font-medium dark:text-gray-900 mt-4">
-                                                Omslagsbild (ej editerbar)
+                                                Omslagsbild
                                             </label>
+                                            <p
+                                                id="coverImageHelp"
+                                                className="text-xs dark:text-gray-700">
+                                                Välj ett förslag eller klistra in en bildadress (högerklicka på ett
+                                                omslag, t.ex. hos Adlibris, och välj "Kopiera bildadress").
+                                            </p>
 
-                                            <div className="mt-2 flex gap-2">
-                                                <input
-                                                    id="coverImage"
-                                                    name="coverImage"
-                                                    type="text"
-                                                    autoComplete="off"
-                                                    defaultValue={fields.coverImage}
-                                                    onChange={handleChange}
-                                                    readOnly
-                                                    className="block w-full max-w-100% rounded-md bg-white px-3 py-1.5 text-base dark:text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:dark:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                                                    placeholder="https://assets.hardcover.app/..."
-                                                />
+                                            <div className="mt-2 flex gap-3 items-start">
+                                                <div className="w-14 h-20 shrink-0 rounded bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center">
+                                                    {fields.coverImage ? (
+                                                        <img
+                                                            key={fields.coverImage}
+                                                            src={fields.coverImage}
+                                                            alt="Förhandsvisning av omslaget"
+                                                            className="w-full h-full object-cover"
+                                                            onError={(e) => (e.currentTarget.style.visibility = "hidden")}
+                                                        />
+                                                    ) : (
+                                                        <span className="text-[10px] text-gray-500 text-center px-1">
+                                                            Inget omslag
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <input
+                                                        id="coverImage"
+                                                        name="coverImage"
+                                                        type="url"
+                                                        inputMode="url"
+                                                        autoComplete="off"
+                                                        aria-describedby="coverImageHelp"
+                                                        value={fields.coverImage}
+                                                        onChange={handleChange}
+                                                        pattern="https?://.+"
+                                                        className="block w-full rounded-md bg-white px-3 py-1.5 text-base dark:text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:dark:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
+                                                        placeholder="https://..."
+                                                    />
+                                                    <div className="mt-2 flex gap-2">
+                                                        <button
+                                                            type="button"
+                                                            disabled={coverSearch === "loading" || (!fields.author && !canFetch)}
+                                                            onClick={() =>
+                                                                searchCovers({
+                                                                    isbn: fields.isbn.replace(/[\s-]/g, ""),
+                                                                    title: fields.bookTitle,
+                                                                    author: fields.author,
+                                                                })
+                                                            }
+                                                            className="rounded-md bg-white px-3 py-1 text-sm font-semibold dark:text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed">
+                                                            {coverSearch === "loading" ? "Söker…" : "Sök omslag"}
+                                                        </button>
+                                                        {fields.coverImage && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setFields((p) => ({ ...p, coverImage: "" }))}
+                                                                className="rounded-md px-3 py-1 text-sm dark:text-gray-900 underline">
+                                                                Ta bort
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div aria-live="polite">
+                                                {coverSearch === "error" && (
+                                                    <p className="mt-2 text-sm text-red-700">Omslagssökningen misslyckades.</p>
+                                                )}
+                                                {coverSearch === "done" && coverCandidates.length === 0 && (
+                                                    <p className="mt-2 text-sm dark:text-gray-700">
+                                                        Inga omslag hittades. Klistra in en bildadress ovan.
+                                                    </p>
+                                                )}
+                                                {coverCandidates.length > 0 && (
+                                                    <fieldset className="mt-3">
+                                                        <legend className="text-sm font-medium dark:text-gray-900">
+                                                            Förslag ({coverCandidates.length}) – klicka för att välja
+                                                        </legend>
+                                                        <div className="mt-2 grid grid-cols-5 gap-2">
+                                                            {coverCandidates.map((c) => {
+                                                                const selected = c.url === fields.coverImage;
+                                                                return (
+                                                                    <button
+                                                                        key={c.url}
+                                                                        type="button"
+                                                                        aria-pressed={selected}
+                                                                        title={`${c.title ?? ""} – ${c.authors.join(", ")} (${c.source})`}
+                                                                        onClick={() => setFields((p) => ({ ...p, coverImage: c.url }))}
+                                                                        className={`rounded overflow-hidden border-2 ${
+                                                                            selected ? "border-indigo-600" : "border-transparent hover:border-gray-300"
+                                                                        }`}>
+                                                                        <img
+                                                                            src={c.url}
+                                                                            alt={`${c.title ?? "Omslag"} (${c.source})`}
+                                                                            loading="lazy"
+                                                                            className="w-full aspect-[2/3] object-cover"
+                                                                        />
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </fieldset>
+                                                )}
                                             </div>
                                             <label
                                                 htmlFor="genres"
@@ -488,10 +615,11 @@ export default function Modal({ open = false, setOpen = () => {}, data }) {
                                     <label
                                         htmlFor="goodreadGrade"
                                         className="block text-sm/6 font-medium dark:text-gray-900 mt-4">
-                                        Betyg från Goodreads
+                                        Betyg från Goodreads (obligatorisk)
                                     </label>
                                     <div className="mt-2 flex gap-2">
                                         <input
+                                            required
                                             id="goodreadGrade"
                                             name="goodreadGrade"
                                             type="text"

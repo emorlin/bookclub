@@ -28,3 +28,7 @@ dist-ssr
 .env.local
 
 .env*.local
+
+# Granskningssida för omslag (scripts/fill-covers.js)
+cover-review
+cover-choices.json

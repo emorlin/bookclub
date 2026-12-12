@@ -1,45 +1,64 @@
-import { parseAndValidate, getContentfulEnv, buildFields } from "./utils/contentfulHelpers.js";
+import { parseAndValidate, getContentfulEnv, parseFields, missingRequired, applyFields } from "../_lib/contentfulHelpers.js";
+
+const ENTRY_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export default async function handler(req, res) {
     const { body, error } = await parseAndValidate(req);
     if (error) return res.status(error.status).json({ error: error.message });
 
-    if (req.method !== "POST") {
-        return res.status(405).json({ error: "Method Not Allowed" });
+    // Boken identifieras med sitt Contentful-id, inte med ISBN – annars
+    // skulle en ändring av ISBN i formuläret träffa fel bok (eller ingen).
+    const id = typeof body.id === "string" ? body.id : "";
+    if (!ENTRY_ID_PATTERN.test(id)) {
+        return res.status(400).json({ error: "Ett giltigt bok-id krävs för update" });
     }
 
-    if (!body.isbn) {
-        return res.status(400).json({ error: "ISBN är obligatoriskt för update" });
+    const { values, error: fieldError } = parseFields(body);
+    if (fieldError) return res.status(400).json({ error: fieldError });
+
+    // Obligatoriska fält får inte tömmas.
+    const clearedRequired = missingRequired(values).filter((field) => field in values);
+    if (clearedRequired.length > 0) {
+        return res.status(400).json({ error: `Obligatoriska fält kan inte tömmas: ${clearedRequired.join(", ")}` });
     }
 
     try {
         const env = await getContentfulEnv();
 
-        // Hitta boken med ISBN
-        const existing = await env.getEntries({
-            content_type: process.env.CONTENTFUL_CONTENT_TYPE_ID,
-            "fields.isbn": Number(body.isbn),
-            limit: 1,
-        });
-
-        if (existing.items.length === 0) {
-            return res.status(404).json({ error: `Ingen bok hittades med ISBN ${body.isbn}` });
+        let entry;
+        try {
+            entry = await env.getEntry(id);
+        } catch (e) {
+            if (e?.name === "NotFound" || e?.status === 404) {
+                return res.status(404).json({ error: "Boken hittades inte" });
+            }
+            throw e;
         }
 
-        const entry = existing.items[0];
+        if (entry.sys.contentType.sys.id !== process.env.CONTENTFUL_CONTENT_TYPE_ID) {
+            return res.status(404).json({ error: "Boken hittades inte" });
+        }
 
-        // Uppdatera bara fält som skickats
-        entry.fields = {
-            ...entry.fields,
-            ...buildFields(body),
-        };
+        if (values.isbn != null && values.isbn !== entry.fields.isbn?.[process.env.CONTENTFUL_LOCALE]) {
+            const duplicate = await env.getEntries({
+                content_type: process.env.CONTENTFUL_CONTENT_TYPE_ID,
+                "fields.isbn": values.isbn,
+                "sys.id[ne]": id,
+                limit: 1,
+            });
+            if (duplicate.items.length > 0) {
+                return res.status(409).json({ error: `Det finns redan en annan bok med ISBN ${values.isbn}` });
+            }
+        }
+
+        applyFields(entry.fields, values);
 
         const updated = await entry.update();
         const published = await updated.publish();
 
-        res.status(200).json({ id: published.sys.id, action: "updated" });
+        return res.status(200).json({ id: published.sys.id, action: "updated" });
     } catch (e) {
-        console.error(e);
-        res.status(500).json({ error: "Contentful update failed", detail: String(e) });
+        console.error("Contentful update failed:", e);
+        return res.status(500).json({ error: "Kunde inte uppdatera boken i Contentful" });
     }
 }

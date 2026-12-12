@@ -8,7 +8,6 @@ import { Rating } from "react-simple-star-rating";
 import { toSelectOptions } from "../utils/readers";
 import { useNavigate, NavLink } from "react-router-dom";
 import BookCover from "./BookCover";
-import { getGoodreadsCovers } from "../api/goodreadsCover.js";
 
 function BookList() {
     const { books, status } = useBooks();
@@ -16,32 +15,8 @@ function BookList() {
     const [filtered, setFiltered] = useState("all");
     const [searched, setSearched] = useState("");
     const [shownInTable, setShownInTable] = useState();
-    const [goodreadsCovers, setGoodreadsCovers] = useState({});
-    const [coversLoading, setCoversLoading] = useState(false);
     const navigate = useNavigate();
     const options = toSelectOptions();
-
-    // Ett enda batch-anrop för alla böcker som saknar coverImage, istället för
-    // ett anrop per rad — annars gör varje rad sin egen (långsamma) hämtning
-    // av hela Goodreads RSS-flödet samtidigt.
-    useEffect(() => {
-        if (status !== loadingStatus.loaded || !Array.isArray(books)) return;
-
-        const missingIsbns = books.filter((b) => !b.fields.coverImage && b.fields.isbn).map((b) => b.fields.isbn);
-        if (missingIsbns.length === 0) return;
-
-        let cancelled = false;
-        setCoversLoading(true);
-        getGoodreadsCovers(missingIsbns).then((covers) => {
-            if (cancelled) return;
-            setGoodreadsCovers(covers);
-            setCoversLoading(false);
-        });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [books, status]);
 
     const visibleBooks = useMemo(() => {
         if (status !== loadingStatus.loaded || !Array.isArray(books)) return [];
@@ -214,13 +189,10 @@ function BookList() {
                                         }`}>
                                         <td className="pl-3 pr-2 py-2.5 w-14">
                                             <BookCover
-                                                coverImage={book.fields.coverImage || goodreadsCovers[book.fields.isbn]}
-                                                isbn={book.fields.isbn}
+                                                coverImage={book.fields.coverImage}
                                                 alt=""
                                                 imgClassName="w-9 h-13 object-cover rounded shadow-sm"
                                                 fallback={<div className="w-9 h-13 bg-paper-200 dark:bg-night-700 rounded" />}
-                                                skipOwnLookup
-                                                loading={coversLoading && !book.fields.coverImage}
                                             />
                                         </td>
                                         <td className="px-3 py-2.5">

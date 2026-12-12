@@ -1,30 +1,21 @@
 import { useEffect, useState } from "react";
 
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function readPreference() {
+    const saved = localStorage.getItem("theme");
+    return saved === "light" || saved === "dark" ? saved : "system";
+}
+
 export function useTheme() {
-    // Läs från localStorage eller system – men kolla också på <html>
-    const [preference, setPreference] = useState(() => {
-        const saved = localStorage.getItem("theme");
-        if (saved) return saved;
+    // "light" | "dark" | "system" – "system" betyder att inget val är sparat.
+    const [preference, setPreference] = useState(readPreference);
+    const [systemIsDark, setSystemIsDark] = useState(() => window.matchMedia(DARK_QUERY).matches);
 
-        // om inget sparat: kolla om .dark redan ligger på html
-        if (document.documentElement.classList.contains("dark")) {
-            return "system"; // låt system styra
-        }
-
-        return "system";
-    });
-
-    const getSystemTheme = () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-
-    const theme = preference === "system" ? getSystemTheme() : preference;
+    const theme = preference === "system" ? (systemIsDark ? "dark" : "light") : preference;
 
     useEffect(() => {
-        const root = document.documentElement;
-        if (theme === "dark") {
-            root.classList.add("dark");
-        } else {
-            root.classList.remove("dark");
-        }
+        document.documentElement.classList.toggle("dark", theme === "dark");
 
         if (preference === "system") {
             localStorage.removeItem("theme");
@@ -33,16 +24,13 @@ export function useTheme() {
         }
     }, [theme, preference]);
 
+    // Följ systemets tema live när inget eget val är gjort.
     useEffect(() => {
-        const mq = window.matchMedia("(prefers-color-scheme: dark)");
-        const handler = () => {
-            if (preference === "system") {
-                setPreference("system");
-            }
-        };
+        const mq = window.matchMedia(DARK_QUERY);
+        const handler = (e) => setSystemIsDark(e.matches);
         mq.addEventListener("change", handler);
         return () => mq.removeEventListener("change", handler);
-    }, [preference]);
+    }, []);
 
     const setLight = () => setPreference("light");
     const setDark = () => setPreference("dark");

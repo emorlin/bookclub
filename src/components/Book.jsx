@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useAuth } from "@clerk/clerk-react";
+import loadingStatus from "../utils/loadingStatus";
 import { getAverageRating } from "../utils/bookstats/ratings";
 import { formatDate } from "../utils/formatter";
 import { Rating } from "react-simple-star-rating";
@@ -12,8 +14,9 @@ import { ExternalLink, ArrowLeft, Pencil } from "lucide-react";
 import BookCover from "./BookCover";
 
 const Book = () => {
-    const selectedBook = useSelectedBook();
+    const { book: selectedBook, status } = useSelectedBook();
     const { openModal, isOpen } = useModal();
+    const { isSignedIn } = useAuth();
     const fields = selectedBook?.fields ?? {};
     const { isbn: isbnParam } = useParams();
     const isbn = fields.isbn ?? isbnParam;
@@ -40,6 +43,32 @@ const Book = () => {
     } = fields;
 
     const languageLabel = useMemo(() => translateLanguage(langName), [langName]);
+
+    if (!selectedBook) {
+        const message = {
+            loading: loadingStatus.isLoading,
+            error: loadingStatus.error,
+            notFound: `Boken hittades inte (ISBN ${isbnParam}).`,
+        }[status];
+
+        return (
+            <div className="bg-paper-50 dark:bg-night-900 min-h-screen py-24 sm:py-28">
+                <div className="mx-auto max-w-7xl px-6 lg:px-8 text-ink-900 dark:text-cream-100">
+                    <h2 className="text-2xl font-bold" role={status === "loading" ? "status" : undefined}>
+                        {message}
+                    </h2>
+                    {status !== "loading" && (
+                        <Link
+                            to="/"
+                            className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink-700 dark:text-cream-300 hover:text-amber-500 dark:hover:text-amber-400">
+                            <ArrowLeft size={15} />
+                            Till alla lästa böcker
+                        </Link>
+                    )}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-paper-50 dark:bg-night-900 min-h-screen py-24 sm:py-28">
@@ -125,14 +154,17 @@ const Book = () => {
                             />
                         )}
 
-                        <button
-                            onClick={() => openModal({ isbn })}
-                            aria-controls="book-modal"
-                            aria-expanded={isOpen}
-                            className="mt-8 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-paper-300 dark:border-night-700 text-sm text-ink-800 dark:text-cream-200 hover:bg-paper-200 dark:hover:bg-night-800 transition-colors cursor-pointer">
-                            <Pencil size={13} />
-                            Uppdatera bokdata
-                        </button>
+                        {isSignedIn && (
+                            <button
+                                type="button"
+                                onClick={() => openModal({ isbn })}
+                                aria-haspopup="dialog"
+                                aria-expanded={isOpen}
+                                className="mt-8 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-paper-300 dark:border-night-700 text-sm text-ink-800 dark:text-cream-200 hover:bg-paper-200 dark:hover:bg-night-800 transition-colors cursor-pointer">
+                                <Pencil size={13} />
+                                Uppdatera bokdata
+                            </button>
+                        )}
 
                         {/* Bokinformation */}
                         <div className="mt-10 pt-8 border-t border-paper-300 dark:border-night-700">
@@ -172,7 +204,6 @@ const Book = () => {
                     <div className="lg:pt-2">
                         <BookCover
                             coverImage={coverImage}
-                            isbn={isbn}
                             alt={bookTitle || originalTitle || "Omslag"}
                             imgClassName="w-full max-w-[220px] rounded-xl shadow-xl shadow-ink-900/20 dark:shadow-night-950/60"
                             fallback={
