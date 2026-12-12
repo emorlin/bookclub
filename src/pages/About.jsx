@@ -144,7 +144,13 @@ function About() {
                     <p className="mt-6">
                         Appen är byggd i <strong>React</strong> med <strong>Tailwind CSS</strong>, och använder{" "}
                         <strong>Contentful</strong> som innehållshanterare. För att göra det smidigare att lägga till
-                        böcker hämtas information automatiskt från externa källor som Hardcover och Open Library.
+                        böcker hämtas information och omslag automatiskt från <strong>Hardcover</strong>.
+                    </p>
+                    <p className="mt-6">
+                        Appen går också att installera: i Safari på iPhone trycker du på <strong>Dela</strong> och{" "}
+                        <strong>Lägg till på hemskärmen</strong>, på Android och i Chrome eller Edge på datorn väljer
+                        du <strong>Installera app</strong>. Då öppnas den i helskärm som en vanlig app, fungerar utan
+                        nät med de senast hämtade böckerna och säger till när det finns en ny version.
                     </p>
                     <h3 className="text-2xl mb-4 font-bold mt-12">Funktioner</h3>
                     <ul className="list-disc list-inside space-y-1 text-ink-800 dark:text-cream-200">
@@ -152,6 +158,8 @@ function About() {
                         <li>Filtrera och sortera biblioteket</li>
                         <li>Se statistik över läsning, betyg och sidantal</li>
                         <li>Hämta automatiskt bokinformation via ISBN</li>
+                        <li>Sök och välj omslag, eller klistra in en egen bildadress</li>
+                        <li>Installera som app på hemskärmen och läs offline</li>
                         <li>Markera böcker som inte lästes ut (DNF) – de syns i listan men räknas inte med i statistiken</li>
                     </ul>
                     <p className="mt-6 text-xl">
