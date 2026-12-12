@@ -12,7 +12,8 @@
         "dev:local": "vercel dev --local-config vercel.dev.json",
         "migrate:add-dnf-field": "node scripts/add-dnf-field.js",
         "covers:suggest": "node scripts/fill-covers.js suggest",
-        "covers:apply": "node scripts/fill-covers.js apply"
+        "covers:apply": "node scripts/fill-covers.js apply",
+        "generate-icons": "pwa-assets-generator"
     },
     "dependencies": {
         "@clerk/backend": "^3.8.4",
@@ -39,11 +40,14 @@
         "@eslint/js": "^9.25.0",
         "@types/react": "^19.1.2",
         "@types/react-dom": "^19.1.2",
+        "@vite-pwa/assets-generator": "^2.0.0",
         "@vitejs/plugin-react-swc": "^3.9.0",
         "eslint": "^9.25.0",
         "eslint-plugin-react-hooks": "^5.2.0",
         "eslint-plugin-react-refresh": "^0.4.19",
         "globals": "^16.0.0",
-        "vite": "^6.3.5"
+        "vite": "^6.3.5",
+        "vite-plugin-pwa": "^2.0.0",
+        "workbox-window": "^7.4.1"
     }
 }

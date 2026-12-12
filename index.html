@@ -2,6 +2,18 @@
 <html lang="sv">
     <head>
         <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <title>Bokklubben</title>
+        <meta
+            name="description"
+            content="Erik, Tomas & Mathias bokklubb – lästa böcker, betyg och statistik sedan 2016." />
+
+        <!-- Statusfältets/adressfältets färg. Uppdateras av temaskriptet nedan och av useTheme. -->
+        <meta
+            name="theme-color"
+            content="#f8f4ef" />
 
         <script>
             // Sätt temat före första renderingen (undviker blink). Skriv inte
@@ -11,17 +23,40 @@
                 var dark =
                     saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
                 document.documentElement.classList.toggle("dark", dark);
+                document.querySelector('meta[name="theme-color"]').content = dark ? "#0d1b2a" : "#f8f4ef";
             })();
         </script>
 
+        <!-- Ikoner -->
+        <link
+            rel="icon"
+            href="/favicon.ico"
+            sizes="48x48" />
         <link
             rel="icon"
             type="image/svg+xml"
-            href="/logo.svg" />
+            href="/logo.svg"
+            sizes="any" />
+        <link
+            rel="apple-touch-icon"
+            href="/apple-touch-icon-180x180.png" />
+
+        <!-- Hemskärmsapp (iOS). Manifestet länkas in automatiskt av vite-plugin-pwa. -->
         <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1.0" />
-        <title>Bokklubben</title>
+            name="mobile-web-app-capable"
+            content="yes" />
+        <meta
+            name="apple-mobile-web-app-capable"
+            content="yes" />
+        <meta
+            name="apple-mobile-web-app-title"
+            content="Bokklubben" />
+        <meta
+            name="apple-mobile-web-app-status-bar-style"
+            content="black-translucent" />
+        <meta
+            name="format-detection"
+            content="telephone=no" />
     </head>
     <body id="root">
         <script

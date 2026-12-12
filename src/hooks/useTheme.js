@@ -16,6 +16,8 @@ export function useTheme() {
 
     useEffect(() => {
         document.documentElement.classList.toggle("dark", theme === "dark");
+        // Statusfältet (iOS/Android) ska ha samma färg som sidhuvudet.
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0d1b2a" : "#f8f4ef");
 
         if (preference === "system") {
             localStorage.removeItem("theme");

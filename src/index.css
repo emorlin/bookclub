@@ -4,10 +4,50 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @custom-variant dark (&:is(.dark *));
 
-/* En intern overflow-x-auto-ruta (t.ex. boktabellen) kan annars läcka och göra hela sidan horisontellt scrollbar på mobil. */
+/* Skyddsnät mot horisontell scroll på mobil. Grundorsaken (absolut placerade
+   barn som läcker ur overflow-x-auto-rutor) åtgärdas med `relative` på rutorna.
+   `clip` skapar till skillnad från `hidden` ingen scroll-container och
+   respekteras av iOS Safari. */
 html,
 body {
-    overflow-x: hidden;
+    overflow-x: clip;
+}
+
+/* --- App-läge (hemskärm/PWA) och iOS ------------------------------------- */
+
+html {
+    /* Färgen som syns vid "gummibandsscroll" och bakom genomskinligt statusfält. */
+    background-color: var(--color-paper-100);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.dark {
+    background-color: var(--color-night-900);
+}
+
+/* viewport-fit=cover: innehållet får inte hamna under notch/Dynamic Island
+   eller hemindikatorn. Sidhuvudet är fixerat och får egen marginal. */
+body {
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+
+.app-header {
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+
+.app-footer {
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+.safe-area-y {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
 @theme {

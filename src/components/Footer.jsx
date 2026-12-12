@@ -1,6 +1,6 @@
 const Footer = () => {
     return (
-        <footer className="w-full bg-paper-200 dark:bg-night-950 dark:text-cream-200 py-10 border-t border-paper-300 dark:border-night-800">
+        <footer className="app-footer w-full bg-paper-200 dark:bg-night-950 dark:text-cream-200 pt-10 border-t border-paper-300 dark:border-night-800">
             <div className="max-w-7xl mx-auto px-6 lg:px-8">
                 <figure>
                     <blockquote lang="en" className="italic text-lg text-ink-800 dark:text-cream-200 border-l-2 border-amber-400 pl-4">

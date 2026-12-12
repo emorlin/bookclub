@@ -13,6 +13,7 @@ import { ModalProvider } from "./context/ModalContext";
 import { useModal } from "./hooks/useModal";
 import Modal from "./components/Modal";
 import ScrollToTop from "./components/ScrollToTop";
+import AppStatus from "./components/AppStatus";
 
 function PageHeader({ title }) {
     return (
@@ -95,6 +96,7 @@ function App() {
                         </Routes>
                         <GlobalModal />
                     </ModalProvider>
+                    <AppStatus />
                     <Footer></Footer>
                 </ErrorBoundary>
             </BrowserRouter>

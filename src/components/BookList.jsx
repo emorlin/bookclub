@@ -109,7 +109,8 @@ function BookList() {
                 </div>
 
                 {/* Boktabell */}
-                <div className="overflow-x-auto rounded-xl border border-paper-300 dark:border-night-700">
+                {/* relative: håller absolut placerade barn (stjärnbetygen) inne i scroll-rutan, annars blir hela sidan bredare på mobil */}
+                <div className="relative overflow-x-auto rounded-xl border border-paper-300 dark:border-night-700">
                     <table id="booksTable" className="min-w-full">
                         <thead>
                             <tr className="border-b border-paper-300 dark:border-night-700 bg-paper-100 dark:bg-night-800">

@@ -306,7 +306,7 @@ function ratingToColor(value) {
 
 function RatingMatrix({ matrix }) {
     return (
-        <div className="rounded-xl border border-paper-300 dark:border-night-700 bg-white dark:bg-night-800 p-5 overflow-x-auto">
+        <div className="relative rounded-xl border border-paper-300 dark:border-night-700 bg-white dark:bg-night-800 p-5 overflow-x-auto">
             <p className="text-sm text-ink-700 dark:text-cream-300 mb-4">
                 Rad = betygsättaren · Kolumn = vems böcker · Värde = snittbetyg
             </p>

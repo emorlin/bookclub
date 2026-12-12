@@ -31,7 +31,7 @@ const Header = () => {
                 href="#mainCointent">
                 Hoppa till huvudinnehållet
             </a>
-            <header className="fixed top-0 left-0 w-full backdrop-blur-md bg-paper-100/90 dark:bg-night-900/90 dark:text-cream-100 z-50 border-b border-paper-300 dark:border-night-700">
+            <header className="app-header fixed top-0 left-0 w-full backdrop-blur-md bg-paper-100/90 dark:bg-night-900/90 dark:text-cream-100 z-50 border-b border-paper-300 dark:border-night-700">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-row justify-between items-center gap-3 h-14">
                     <h1 className="text-lg font-bold shrink-0">
                         <Link to="/">Bokklubben</Link>

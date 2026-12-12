@@ -10,6 +10,7 @@ The app lets users browse our reading history, see who picked each book, track r
 - Browse all books read by the club with details like author, pages, and ratings.  
 - Filter and sort the library.  
 - View statistics such as most active reader, top-rated books, and total pages read.  
+- Installable as an app (PWA): add to the home screen on iOS/Android or install from desktop Chrome/Edge. Works offline with the last loaded data, caches covers, prompts when a new version is available and refreshes the book list when reopened. Icons are generated from `public/logo.svg` with `npm run generate-icons`.
 - Form to add and update book information, restricted to signed-in (Clerk) users listed in `ALLOWED_USER_IDS`.  
 - Mark a book as DNF (Did Not Finish): the read date is kept (shown struck-through), the rating is forced to zero, the row is greyed out in the table, and the book is excluded from all statistics.
 - Book data and cover lookup via ISBN. If Hardcover has no cover for the edition, "Sök omslag" in the form suggests covers by title/author (often the original edition of a translation); any image URL can also be pasted in. The selected cover is stored in Contentful (`coverImage`).
